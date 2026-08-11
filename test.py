@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simple CLI TODO manager
+"""Simple CLI TODO manager.
 
 Usage:
   - Add a task:    python todo.py add "Buy milk"
@@ -25,6 +25,8 @@ TASK_FILE = os.path.join(os.path.expanduser('~'), '.todo.json')
 
 @dataclass
 class Task:
+    """Representa uma task persistida no ficheiro JSON."""
+
     id: int
     title: str
     created_at: str
@@ -33,6 +35,7 @@ class Task:
 
     @staticmethod
     def from_dict(d: dict) -> "Task":
+        """Cria uma Task a partir de um dicionário lido do JSON."""
         return Task(
             id=d['id'],
             title=d['title'],
@@ -43,6 +46,7 @@ class Task:
 
 
 def load_tasks() -> List[Task]:
+    """Carrega as tasks do disco; em erro, devolve lista vazia."""
     if not os.path.exists(TASK_FILE):
         return []
     try:
@@ -55,6 +59,7 @@ def load_tasks() -> List[Task]:
 
 
 def save_tasks(tasks: List[Task]) -> None:
+    """Guarda a lista de tasks no disco em formato JSON legível."""
     try:
         with open(TASK_FILE, 'w', encoding='utf-8') as f:
             json.dump([asdict(t) for t in tasks], f, ensure_ascii=False, indent=2)
@@ -63,12 +68,14 @@ def save_tasks(tasks: List[Task]) -> None:
 
 
 def next_id(tasks: List[Task]) -> int:
+    """Calcula o próximo ID incremental disponível."""
     if not tasks:
         return 1
     return max(t.id for t in tasks) + 1
 
 
 def cmd_add(title: str) -> None:
+    """Adiciona uma nova task e persiste a alteração."""
     tasks = load_tasks()
     tid = next_id(tasks)
     now = datetime.utcnow().isoformat() + 'Z'
@@ -79,6 +86,7 @@ def cmd_add(title: str) -> None:
 
 
 def cmd_list(show_all: bool = False) -> None:
+    """Lista tasks pendentes, ou todas quando show_all=True."""
     tasks = load_tasks()
     if not tasks:
         print('Nenhuma task encontrada.')
@@ -91,6 +99,7 @@ def cmd_list(show_all: bool = False) -> None:
 
 
 def find_task(tasks: List[Task], tid: int) -> Optional[Task]:
+    """Procura uma task por ID e devolve None se não existir."""
     for t in tasks:
         if t.id == tid:
             return t
@@ -98,6 +107,7 @@ def find_task(tasks: List[Task], tid: int) -> Optional[Task]:
 
 
 def cmd_done(tid: int) -> None:
+    """Marca uma task como feita e regista timestamp de conclusão."""
     tasks = load_tasks()
     t = find_task(tasks, tid)
     if not t:
@@ -113,6 +123,7 @@ def cmd_done(tid: int) -> None:
 
 
 def cmd_remove(tid: int) -> None:
+    """Remove uma task existente pelo ID."""
     tasks = load_tasks()
     t = find_task(tasks, tid)
     if not t:
@@ -124,6 +135,7 @@ def cmd_remove(tid: int) -> None:
 
 
 def cmd_clear_done() -> None:
+    """Remove todas as tasks já concluídas."""
     tasks = load_tasks()
     before = len(tasks)
     tasks = [t for t in tasks if not t.done]
@@ -133,6 +145,7 @@ def cmd_clear_done() -> None:
 
 
 def parse_args(argv: List[str]) -> argparse.Namespace:
+    """Configura e processa os argumentos de linha de comando."""
     parser = argparse.ArgumentParser(description='Simple TODO manager')
     sub = parser.add_subparsers(dest='cmd', required=True)
 
@@ -140,7 +153,7 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
     a_add.add_argument('title', type=str, help='Título da task', nargs='+')
 
     sub.add_parser('list', help='Lista tasks pendentes')
-    a_list_all = sub.add_parser('list_all', help='Lista todas as tasks, inclusive as feitas')
+    sub.add_parser('list_all', help='Lista todas as tasks, inclusive as feitas')
 
     a_done = sub.add_parser('done', help='Marca uma task como feita')
     a_done.add_argument('id', type=int, help='ID da task')
@@ -154,6 +167,7 @@ def parse_args(argv: List[str]) -> argparse.Namespace:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
+    """Ponto de entrada principal da CLI."""
     argv = argv if argv is not None else sys.argv[1:]
     args = parse_args(argv)
 
